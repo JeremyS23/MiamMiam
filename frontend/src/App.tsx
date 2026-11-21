@@ -12,7 +12,8 @@ import { recipes as initialRecipes } from "./data/recipes";
 import { createTheme, CssBaseline, ThemeProvider, Box, Typography } from "@mui/material";
 
 // Importation du hook useState de React pour gérer l'état local des composants
-import { useState } from "react";
+// S17 : Ajout de useEffect pour les effets de bord
+import { useState, useEffect } from "react";
 
 // Importation des types TypeScript pour les recettes et les nouvelles recettes
 import type { NewRecipe, Recipe } from "./models/recipe";
@@ -23,6 +24,9 @@ import HomePage from "./pages/HomePage";
 import AddRecipePage from "./pages/AddRecipePage";
 import RecipeDetailPage from "./pages/RecipeDetailPage";
 import NotFoundPage from "./pages/NotFoundPage";
+
+// S17 Consigne 2, 3 : Import des utilitaires de stockage
+import { loadFavorites, saveFavorites } from "./utils/storage";
 
 // Configuration du thème avec la couleur principale
 const theme = createTheme({
@@ -39,7 +43,8 @@ const App = () => {
 	const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
 
 	// État stockant les identifiants numériques des recettes favorites
-	const [favorites, setFavorites] = useState<number[]>([]);
+	// S17 Consigne 3 : Initialisation paresseuse pour ne lire le stockage qu'une seule fois au montage
+	const [favorites, setFavorites] = useState<number[]>(() => loadFavorites());
 
 	// Création de la fonction toggleFavorite qui gère l'ajout ou le retrait d'une recette des favoris
 	const toggleFavorite = (recipeId: number) => {
@@ -50,6 +55,16 @@ const App = () => {
 					: [...prevFavorites, recipeId], // Sinon, on l'ajoute
 		);
 	};
+
+	// S17 Consigne 3 : Synchronisation de l'état React avec le système extérieur (localStorage) à chaque changement
+	useEffect(() => {
+		saveFavorites(favorites);
+	}, [favorites]);
+
+	// S17 Consigne 1 : Définition du titre par défaut pour les pages autres que le détail
+	useEffect(() => {
+		document.title = "MiamMiam";
+	}, []); // Tableau vide = exécuté uniquement au premier rendu
 
 	// SECTION RECIPES
 	// Déclaration de l'état des recettes initialisé avec les données de base
@@ -99,14 +114,14 @@ const App = () => {
 							}
 						/>
 
-						{/*  Page d'ajout de recette */}
+						{/* Page d'ajout de recette */}
 						<Route 
 							path="recipes/new" 
 							element={<AddRecipePage onAdd={addRecipe} />} 
 						/>
 
-						{/*  Page de détail d'une recette (provisoire: on affiche que la première recette) */}
-						{/*  S16 Consigne 3 : Transmission de la fonction onDelete à la page de détail pour la suppression */}
+						{/* Page de détail d'une recette (provisoire: on affiche que la première recette) */}
+						{/* S16 Consigne 3 : Transmission de la fonction onDelete à la page de détail pour la suppression */}
 						<Route 
 							path="recipes/:id" 
 							element={<RecipeDetailPage recipes={recipes} onDelete={deleteRecipe} />} 

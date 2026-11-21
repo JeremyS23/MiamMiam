@@ -1,20 +1,12 @@
 import { Button, IconButton, MenuItem, Rating, Stack, TextField, Typography } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
-import { useState, type ChangeEvent, type SyntheticEvent, type FormEvent } from "react";
+// S17 : Ajout de useEffect et useRef pour les effets de bord
+import { useState, useEffect, useRef, type ChangeEvent, type SyntheticEvent, type FormEvent } from "react";
 import { categories } from "../data/categories";
 import type { NewRecipe } from "../models/recipe";
 
-// Interface représentant les données du formulaire
-interface RecipeFormData {
-	title: string;
-	description: string;
-	imageUrl: string;
-	prepTime: string;
-	cookTime: string;
-	servings: string;
-	difficulty: string;
-	categoryId: string;
-}
+// S17 Consigne 5, 6 : Import des utilitaires de brouillon ET de l'interface RecipeFormData
+import { loadRecipeDraft, saveRecipeDraft, clearRecipeDraft, type RecipeDraft, type RecipeFormData } from "../utils/storage";
 
 // Interface pour la structure locale d'un ingrédient dans le formulaire
 interface IngredientInput {
@@ -33,16 +25,22 @@ interface StepInput {
 // Type union restreignant les champs modifiables d'un ingédient
 type IngredientField = "name" | "quantity" | "unit"; // champs modifiables
 
-//
+// Interface pour les propriétés du composant
 interface RecipeFormProps {
 	onAdd: (recipe: NewRecipe) => void;
 }
 
 // Composant de création de recette
 const RecipeForm = ({ onAdd }: RecipeFormProps) => {
+	// S17 : Ref pour empêcher le useEffect de resauvegarder après une soumission
+	const isSubmittingRef = useRef(false);
+
+	// S17 Consigne 5 : Initialisation paresseuse à partir du stockage
+	const initialDraft = loadRecipeDraft();
+
 	// ÉTAPES
 	// État local stockant la liste dynamiquement des étapes de préparation
-	const [steps, setSteps] = useState<StepInput[]>([]);
+	const [steps, setSteps] = useState<StepInput[]>(initialDraft?.steps ?? []);
 
 	// Ajoute une nouvelle étape vide avec un identifiant unique
 	const addStep = () => setSteps([...steps, { key: Date.now(), text: "" }]);
@@ -76,7 +74,7 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 
 	// INGRÉDIENTS
 	// État local stockant la liste dynamique des ingrédients saisis
-	const [ingredients, setIngredients] = useState<IngredientInput[]>([]);
+	const [ingredients, setIngredients] = useState<IngredientInput[]>(initialDraft?.ingredients ?? []);
 
 	// Ajoute un nouvel ingrédient avec un identifiant unique et des valeurs par défaut
 	const addIngredient = () => setIngredients([...ingredients, { key: Date.now(), name: "", quantity: "", unit: " g" }]);
@@ -91,7 +89,7 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 		);
 
 	// État unique regroupant tout les champs du formulaire initialisés à "vide"
-	const [form, setForm] = useState<RecipeFormData>({
+	const defaultForm: RecipeFormData = {
 		title: "",
 		description: "",
 		imageUrl: "",
@@ -100,10 +98,24 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 		servings: "",
 		difficulty: "",
 		categoryId: "",
-	});
+	};
+
+	// S17 Consigne 5 : Initialisation paresseuse typée sans conversion forcée (as)
+	const [form, setForm] = useState<RecipeFormData>(initialDraft?.form ?? defaultForm);
 
 	// État pour suivre si le formulaire a déjà été soumis au moins une fois
 	const [submitted, setSubmitted] = useState(false);
+
+	// S17 Consigne 5 : Synchronisation automatique du brouillon à chaque modification d'un des états
+	useEffect(() => {
+		// S17 : Si on vient de soumettre, on ne resauvegarde pas (le clear a déjà été fait)
+		if (isSubmittingRef.current) {
+			isSubmittingRef.current = false;
+			return;
+		}
+		const draft: RecipeDraft = { form, ingredients, steps };
+		saveRecipeDraft(draft);
+	}, [form, ingredients, steps]);
 
 	// Règles de validation déduites de l'état
 	const titleError = form.title.trim().length < 3;
@@ -121,8 +133,6 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 	const stepsError = steps.length === 0 || steps.some((step) => step.text.trim() === "");
 
 	// Indique si l'ensemble du formulaire est valide
-	//const isValid = !titleError && !prepTimeError && !servingsError && !categoryError;
-
 	const isValid = !titleError && !prepTimeError && !servingsError && !categoryError && !ingredientsError && !stepsError;
 
 	// Handler unique pour màj. dynamiquement l'état du formulaire
@@ -162,20 +172,13 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 		// Appel de la fonction transmise par le parent
 		onAdd(newRecipe);
 
-		// On n'affiche plus à la console!
-		// console.log("Recette soumise :", newRecipe);
+		// S17 : Active le flag AVANT le clear pour empêcher le useEffect de resauvegarder
+		isSubmittingRef.current = true;
+		// S17 Consigne 6 : Nettoyage du stockage après succès
+		clearRecipeDraft();
 
 		// Réinitialise l'état du formulaire en remettant tous les champs à des chaînes vides
-		setForm({
-			title: "",
-			description: "",
-			imageUrl: "",
-			prepTime: "",
-			cookTime: "",
-			servings: "",
-			difficulty: "",
-			categoryId: "",
-		});
+		setForm(defaultForm);
 
 		// Réinitialise le tableau local des ingrédients pour vider la liste dynamique
 		setIngredients([]);
@@ -187,11 +190,20 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 		setSubmitted(false);
 	};
 
+	// S17 Consigne 6 : Handler dédié pour effacer manuellement le brouillon
+	const handleClearDraft = () => {
+		// S17 : Active aussi le flag pour le bouton "Effacer le brouillon"
+		isSubmittingRef.current = true;
+		clearRecipeDraft();
+		setForm(defaultForm);
+		setIngredients([]);
+		setSteps([]);
+		setSubmitted(false);
+	};
+
 	return (
 		// Transforme le Stack en balise <form> HTML et intercepte sa soumission via handleSubmit
 		<Stack component="form" spacing={2} sx={{ mb: 4 }} onSubmit={handleSubmit}>
-			{/* <TextField label="Titre" name="title" value={form.title} onChange={handleChange} /> */}
-			{/* Champ texte pour le titre de la recette avec gestion des erreurs*/}
 			<TextField
 				label="Titre"
 				name="title"
@@ -200,11 +212,8 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 				error={submitted && titleError}
 				helperText={submitted && titleError ? "Au moins 3 caractères : " : ""}
 			/>
-			{/* Champ texte pour la description */}
 			<TextField label="Description" name="description" value={form.description} onChange={handleChange} />
-			{/* Champ texte pour l'URL de l'image */}
 			<TextField label="Url de l'image" name="imageUrl" value={form.imageUrl} onChange={handleChange} />
-			{/* Champ numérique pour le temps de préparation en minutes avec validation */}
 			<TextField
 				label="Préparation (min)"
 				name="prepTime"
@@ -214,9 +223,7 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 				error={submitted && prepTimeError}
 				helperText={submitted && prepTimeError ? "Le temps doit être positif ou nul : " : ""}
 			/>
-			{/* Champ numérique pour le temps de cuisson en minutes */}
 			<TextField label="Cuisson (min)" name="cookTime" type="number" value={form.cookTime} onChange={handleChange} />
-			{/* Champ numérique pour le nombre de portions avec validation */}
 			<TextField
 				label="Portions"
 				name="servings"
@@ -226,23 +233,16 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 				error={submitted && servingsError}
 				helperText={submitted && servingsError ? "Au moins une portion requise : " : ""}
 			/>
-			{/* Sélection de la difficulté avec le composant Rating */}
 			<Stack spacing={1}>
 				<Typography component="legend"> Difficulté</Typography>
-
-				{/* Composant de notation par étoiles gérant la mise à jour de la difficulté dans l'état */}
 				<Rating
 					name="difficulty"
-					// Convertit la chaîne de l'état en nombre pour le composant Rating (ou 0 si vide)
 					value={form.difficulty ? Number(form.difficulty) : 0}
-					// Événement déclenché lors du clic sur une étoile ; récupère la nouvelle valeur numérique ou null
 					onChange={(_event: SyntheticEvent, newValue: number | null) => {
-						// Met à jour l'état global en copiant l'objet et en convertissant la valeur en chaîne (ou chaîne vide si null)
 						setForm({ ...form, difficulty: newValue ? String(newValue) : "" });
 					}}
 				/>
 			</Stack>
-			{/* Liste déroulante des catégories générée dynamiquement avec validation */}
 			<TextField
 				select
 				label="Catégorie"
@@ -252,7 +252,6 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 				error={submitted && categoryError}
 				helperText={submitted && categoryError ? "Veuillez choisir une catégorie : " : ""}
 			>
-				{/* Parcourt dynamiquement le tableau des catégories pour générer les options cliquables MenuItem */}
 				{categories.map((cat) => (
 					<MenuItem key={cat.id} value={String(cat.id)}>
 						{cat.name}
@@ -260,72 +259,49 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 				))}
 			</TextField>
 
-			{/* SECTION INGRÉDIENTS */}
-			{/* Affiche dynamiquement les champs de chaque ingrédient avec boutons de suppression */}
 			<Typography variant="h6">Ingrédients</Typography>
 			{ingredients.map((ingredient) => (
 				<Stack key={ingredient.key} direction="row" spacing={1}>
-					{/* Champ pour le nom de l'ingrédient */}
 					<TextField
 						label="Ingrédient"
 						value={ingredient.name}
 						onChange={(e) => updateIngredient(ingredient.key, "name", e.target.value)}
 					/>
-
-					{/* Champ pour la quantité de l'ingrédient */}
 					<TextField
 						label="Quantité"
 						value={ingredient.quantity}
 						onChange={(e) => updateIngredient(ingredient.key, "quantity", e.target.value)}
 					/>
-
-					{/* Champ pour l'unité de mesure */}
 					<TextField
 						label="Unité"
 						value={ingredient.unit}
 						onChange={(e) => updateIngredient(ingredient.key, "unit", e.target.value)}
 					/>
-
-					{/* Bouton pour retirer la ligne d'ingrédient  */}
 					<IconButton onClick={() => removeIngredient(ingredient.key)} aria-label="Retirer">
 						<DeleteIcon />
 					</IconButton>
 				</Stack>
 			))}
-
-			{/* Message d'erreur global pour les ingrédients */}
 			{submitted && ingredientsError && (
 				<Typography color="error" variant="caption">
 					Ajoutez au moins un ingrédient valide (nom et quantité positive).
 				</Typography>
 			)}
-
-			{/* Bouton d'ajout d'un ingrédient */}
-			{/* <Button variant="contained" size="small" onClick={addIngredient} sx={{ alignSelf: "flex-start" }}>
-				Ajouter un ingrédient
-			</Button> */}
-
 			<Button variant="outlined" size="small" onClick={addIngredient} sx={{ alignSelf: "flex-start" }}>
 				Ajouter un ingrédient
 			</Button>
 
-			{/* SECTION ÉTAPES*/}
 			<Typography variant="h6">Étapes de préparation</Typography>
 			{steps.map((step, index) => (
 				<Stack key={step.key} direction="row" spacing={1}>
-					{/* Champ texte pour la description de l'étape */}
 					<TextField
 						label={`Étape ${index + 1}`}
 						value={step.text}
 						onChange={(s) => updateStep(step.key, s.target.value)}
 					/>
-
-					{/* Bouton pour monter l'étape (désactivé si c'est la première) */}
 					<Button size="small" variant="outlined" disabled={index === 0} onClick={() => moveStepUp(index)}>
 						↑
 					</Button>
-
-					{/* Bouton pour descendre l'étape (désactivé si c'est la dernière) */}
 					<Button
 						size="small"
 						variant="outlined"
@@ -334,33 +310,29 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 					>
 						↓
 					</Button>
-
-					{/* Bouton pour retirer l'étape courante */}
 					<IconButton onClick={() => removeStep(step.key)} aria-label="Retirer l'étape">
 						<DeleteIcon />
 					</IconButton>
 				</Stack>
 			))}
-
 			{submitted && stepsError && (
 				<Typography color="error" variant="caption">
 					Ajoutez au moins une étape de préparation non vide.
 				</Typography>
 			)}
-
-			{/* Bouton d'ajout d'étape */}
-			{/* <Button variant="contained" size="small" onClick={addStep} sx={{ alignSelf: "flex-start" }}>
-				Ajouter une étape
-			</Button> */}
-
 			<Button variant="outlined" size="small" onClick={addStep} sx={{ alignSelf: "flex-start" }}>
 				Ajouter une étape
 			</Button>
 
-			{/* Bouton de validation du formulaire avec le style plein 'contained' déclenchant le submit */}
-			<Button type="submit" variant="contained" size="small" sx={{ alignSelf: "center" }}>
-				Créer la recette
-			</Button>
+			{/* S17 Consigne 6 : Ajout des boutons d'action groupés */}
+			<Stack direction="row" spacing={2} sx={{ justifyContent: "center", mt: 2 }}>
+				<Button type="submit" variant="contained" size="small">
+					Créer la recette
+				</Button>
+				<Button variant="outlined" color="error" size="small" onClick={handleClearDraft}>
+					Effacer le brouillon
+				</Button>
+			</Stack>
 		</Stack>
 	);
 };

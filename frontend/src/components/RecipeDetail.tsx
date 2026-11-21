@@ -2,7 +2,8 @@ import { Typography, Box, Stack, IconButton, Button } from "@mui/material";
 import type { Recipe } from "../models/recipe";
 
 // Importation du hook d'état React
-import { useState } from "react";
+// S17 : Ajout de useEffect pour les effets de bord
+import { useState, useEffect } from "react";
 
 // Importation des icônes de décrémentation et d'incrémentation
 import RemoveIcon from "@mui/icons-material/Remove";
@@ -22,6 +23,16 @@ const RecipeDetail = ({ recipe }: RecipeDetailProps) => {
 
 	// Calcul du ration pour adapter les quantités d'ingrédients selon les portions choisies
 	const ratio = servings / recipe.servings;
+
+	// S17 Consigne 1 : Synchronisation du titre de l'onglet avec la recette affichée
+	useEffect(() => {
+		document.title = `${recipe.title} - MiamMiam`;
+		
+		// Fonction de nettoyage : remise du titre par défaut quand on quitte la page de détail
+		return () => {
+			document.title = "MiamMiam";
+		};
+	}, [recipe.title]); // Dépendance : ne s'exécute que si le titre de la recette change
 
 	return (
 		// Conteneur principal avec une marge supérieure de 4 unités (32px)
@@ -81,7 +92,7 @@ const RecipeDetail = ({ recipe }: RecipeDetailProps) => {
 			{/* Affichage conditionnel de la section des étapes selon l'état showSteps */}
 			{showSteps && (
 				<Box>
-					{/* Titre de la section des étapes  */}
+					{/* Titre de la section des étapes */}
 					<Typography variant="h6" sx={{ mt: 2 }}>
 						Étapes
 					</Typography>

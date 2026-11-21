@@ -178,3 +178,27 @@ const App = () => {
 export default App;
 ```
 
+
+
+TOUT CE BLOC CI SERA EFFACÉ POUR REPONDRE A LA QUESTION OPTIONELLE N°6 - S16
+
+// SECTION RECHERCHES
+	// État pour la recherche textuelle (titre ou description)
+	const [searchQuery, setSearchQuery] = useState("");
+
+	// État pour la catégorie sélectionnée (null = toutes les catégories)
+	const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+
+	// Optionnel S14 : Ajout du filtre "Favoris uniquement"
+	const filteredRecipes = recipes.filter((recipe) => {
+		// Filtre par recherche textuelle
+		const matchesSearch = recipe.title.toLowerCase().includes(searchQuery.toLowerCase());
+
+		// Filtre par catégorie
+		const matchesCategory = selectedCategory === null || recipe.categoryId === selectedCategory;
+
+		// Filtre par favoris (si activé, la recette doit être dans le tableau favorites)
+		const matchesFavorites = !showFavoritesOnly || favorites.includes(recipe.id);
+
+		return matchesSearch && matchesCategory && matchesFavorites;
+	});
