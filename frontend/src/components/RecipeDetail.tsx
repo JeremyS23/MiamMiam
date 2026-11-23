@@ -24,6 +24,12 @@ const RecipeDetail = ({ recipe }: RecipeDetailProps) => {
 	// Calcul du ration pour adapter les quantités d'ingrédients selon les portions choisies
 	const ratio = servings / recipe.servings;
 
+	// S18 Exercice filé (Optionnel) : État local pour le temps restant du minuteur (en secondes)
+	const [timeLeft, setTimeLeft] = useState(recipe.cookTime * 60);
+
+	// S18 Exercice filé (Optionnel) : État local pour contrôler la marche/arrêt du minuteur
+	const [isRunning, setIsRunning] = useState(false);
+
 	// S17 Consigne 1 : Synchronisation du titre de l'onglet avec la recette affichée
 	useEffect(() => {
 		document.title = `${recipe.title} - MiamMiam`;
@@ -34,6 +40,25 @@ const RecipeDetail = ({ recipe }: RecipeDetailProps) => {
 		};
 	}, [recipe.title]); // Dépendance : ne s'exécute que si le titre de la recette change
 
+	// S18 Exercice filé (Optionnel) : Gestion du décompte du minuteur avec nettoyage
+	useEffect(() => {
+		if(!isRunning || timeLeft === 0)
+			return;
+			 
+			const intervalId = setInterval(() => {
+				setTimeLeft((prev) => prev - 1);
+			}, 1000);
+
+			return () => clearInterval(intervalId);
+	}, [isRunning, timeLeft]); // Dépendances pour réévaluer l'état du minuteur à chaque seconde
+
+	// S18 Exercice filé (Optionnel) : Formatage du temps en MM:SS pour un affichage lisible
+	const formatTime = (seconds: number) => {
+		const mins = Math.floor(seconds / 60);
+		const secs = seconds % 60;
+		return `${mins}:${secs.toString().padStart(2, "0")}`;
+	}
+
 	return (
 		// Conteneur principal avec une marge supérieure de 4 unités (32px)
 		<Box sx={{ mt: 4 }}>
@@ -41,6 +66,32 @@ const RecipeDetail = ({ recipe }: RecipeDetailProps) => {
 			<Typography variant="h4" gutterBottom>
 				{recipe.title}
 			</Typography>
+
+			{/* S18 Exercice filé (Optionnel) : Affichage et contrôles du minuteur de cuisson */}
+			<Stack direction={"row"} spacing={1} sx={{alignItems: "center", mb: 2, mt: 2}}>
+				<Typography variant="h6" color={timeLeft === 0 ? "error" : "primary" }>
+					{formatTime(timeLeft)}
+				</Typography>
+
+				<Button
+					variant="contained"
+					onClick={() => setIsRunning((prev) => !prev)}
+					disabled={timeLeft === 0} // Désactive le bouton quand le temps est écoulé
+				>
+					{isRunning ? "Pause" : "Démarrer"}	
+				</Button>
+
+				<Button
+					variant="outlined"
+					onClick={() => {
+						setIsRunning(false); // Arrête le minuteur
+						setTimeLeft(recipe.cookTime * 60) // Réinitialise au temps de cuisson d'origine
+					}}	
+				>
+					Réinitialiser
+				</Button>
+			</Stack>
+
 
 			{/* Description de la recette */}
 			<Typography variant="body1" sx={{ mb: 2 }}>
