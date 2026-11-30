@@ -1,29 +1,12 @@
 import { Button, IconButton, MenuItem, Rating, Stack, TextField, Typography } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 // S17 : Ajout de useEffect et useRef pour les effets de bord
-import { useState, useEffect, useRef, type ChangeEvent, type SyntheticEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type SyntheticEvent, type FormEvent } from "react";
 import { categories } from "../data/categories";
 import type { NewRecipe } from "../models/recipe";
 
-// S17 Consigne 5, 6 : Import des utilitaires de brouillon ET de l'interface RecipeFormData
-import { loadRecipeDraft, saveRecipeDraft, clearRecipeDraft, type RecipeDraft, type RecipeFormData } from "../utils/storage";
+import { useRecipeDraft} from "../hooks/useRecipeDraft";
 
-// Interface pour la structure locale d'un ingrédient dans le formulaire
-interface IngredientInput {
-	key: number;
-	name: string;
-	quantity: string;
-	unit: string;
-}
-
-// Interface pour la structure locale d'une étape de préparation
-interface StepInput {
-	key: number;
-	text: string;
-}
-
-// Type union restreignant les champs modifiables d'un ingédient
-type IngredientField = "name" | "quantity" | "unit"; // champs modifiables
 
 // Interface pour les propriétés du composant
 interface RecipeFormProps {
@@ -32,90 +15,26 @@ interface RecipeFormProps {
 
 // Composant de création de recette
 const RecipeForm = ({ onAdd }: RecipeFormProps) => {
-	// S17 : Ref pour empêcher le useEffect de resauvegarder après une soumission
-	const isSubmittingRef = useRef(false);
-
-	// S17 Consigne 5 : Initialisation paresseuse à partir du stockage
-	const initialDraft = loadRecipeDraft();
-
-	// ÉTAPES
-	// État local stockant la liste dynamiquement des étapes de préparation
-	const [steps, setSteps] = useState<StepInput[]>(initialDraft?.steps ?? []);
-
-	// Ajoute une nouvelle étape vide avec un identifiant unique
-	const addStep = () => setSteps([...steps, { key: Date.now(), text: "" }]);
-
-	// Supprime une étape en filtrant par sa clé unique
-	const removeStep = (key: number) => setSteps(steps.filter((step) => step.key !== key));
-
-	// Met à jour le texte de l'étape ciblée de manière immuable en copiant l'objet et modifiant 'text'
-	const updateStep = (key: number, value: string) =>
-		setSteps(steps.map((step) => (step.key === key ? { ...step, text: value } : step)));
-
-	// Permet de remonter une étape dans la liste de manière immuable
-	const moveStepUp = (index: number) => {
-		if (index === 0) return; // Déjà tout en haut
-		const newSteps = [...steps];
-		const temp = newSteps[index];
-		newSteps[index] = newSteps[index - 1];
-		newSteps[index - 1] = temp;
-		setSteps(newSteps);
-	};
-
-	// Permet de descendre une étape dans la liste de manière immuable
-	const moveStepDown = (index: number) => {
-		if (index === steps.length - 1) return; // Déjà tout en bas
-		const newSteps = [...steps];
-		const temp = newSteps[index];
-		newSteps[index] = newSteps[index + 1];
-		newSteps[index + 1] = temp;
-		setSteps(newSteps);
-	};
-
-	// INGRÉDIENTS
-	// État local stockant la liste dynamique des ingrédients saisis
-	const [ingredients, setIngredients] = useState<IngredientInput[]>(initialDraft?.ingredients ?? []);
-
-	// Ajoute un nouvel ingrédient avec un identifiant unique et des valeurs par défaut
-	const addIngredient = () => setIngredients([...ingredients, { key: Date.now(), name: "", quantity: "", unit: " g" }]);
-
-	// Supprime un ingrédient : filter conserve uniquement les éléments dont la clé est différente (!==) de celle ciblée
-	const removeIngredient = (key: number) => setIngredients(ingredients.filter((ingredient) => ingredient.key !== key));
-
-	// Met à jour un champ spécifique (field) de l'ingrédient ciblé en copiant l'objet via le spread operator
-	const updateIngredient = (key: number, field: IngredientField, value: string) =>
-		setIngredients(
-			ingredients.map((ingredient) => (ingredient.key === key ? { ...ingredient, [field]: value } : ingredient)),
-		);
-
-	// État unique regroupant tout les champs du formulaire initialisés à "vide"
-	const defaultForm: RecipeFormData = {
-		title: "",
-		description: "",
-		imageUrl: "",
-		prepTime: "",
-		cookTime: "",
-		servings: "",
-		difficulty: "",
-		categoryId: "",
-	};
-
-	// S17 Consigne 5 : Initialisation paresseuse typée sans conversion forcée (as)
-	const [form, setForm] = useState<RecipeFormData>(initialDraft?.form ?? defaultForm);
+	
+	// Consommer le hook personnalisé pour obtenir l'état et les actions du brouillon
+	const {
+		form,
+		setForm,
+		ingredients,
+        steps,
+        addStep,
+        removeStep,
+        updateStep,
+        moveStepUp,
+        moveStepDown,
+        addIngredient,
+        removeIngredient,
+        updateIngredient,
+        clearDraft
+	} = useRecipeDraft();
 
 	// État pour suivre si le formulaire a déjà été soumis au moins une fois
 	const [submitted, setSubmitted] = useState(false);
-
-	// S17 Consigne 5 : Synchronisation automatique du brouillon à chaque modification d'un des états
-	useEffect(() => {
-		// S17 : Si on vient de soumettre, on ne resauvegarde pas (le clear a déjà été fait)
-		if (isSubmittingRef.current) {
-			isSubmittingRef.current = false;
-			return;
-		}
-		const draft: RecipeDraft = { form, ingredients, steps };
-		saveRecipeDraft(draft);
-	}, [form, ingredients, steps]);
 
 	// Règles de validation déduites de l'état
 	const titleError = form.title.trim().length < 3;
@@ -172,34 +91,14 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 		// Appel de la fonction transmise par le parent
 		onAdd(newRecipe);
 
-		// S17 : Active le flag AVANT le clear pour empêcher le useEffect de resauvegarder
-		isSubmittingRef.current = true;
-		// S17 Consigne 6 : Nettoyage du stockage après succès
-		clearRecipeDraft();
-
-		// Réinitialise l'état du formulaire en remettant tous les champs à des chaînes vides
-		setForm(defaultForm);
-
-		// Réinitialise le tableau local des ingrédients pour vider la liste dynamique
-		setIngredients([]);
-
-		// Réinitialise le tableau local des étapes pour vider la liste dynamique
-		setSteps([]);
+		// Utiliser la fonction du hook pour réinitialiser l'état et le stockage en une seule fois
+		clearDraft();
 
 		// Remet l'état de soumission à false pour effacer les messages d'erreur rouges
 		setSubmitted(false);
 	};
 
-	// S17 Consigne 6 : Handler dédié pour effacer manuellement le brouillon
-	const handleClearDraft = () => {
-		// S17 : Active aussi le flag pour le bouton "Effacer le brouillon"
-		isSubmittingRef.current = true;
-		clearRecipeDraft();
-		setForm(defaultForm);
-		setIngredients([]);
-		setSteps([]);
-		setSubmitted(false);
-	};
+	
 
 	return (
 		// Transforme le Stack en balise <form> HTML et intercepte sa soumission via handleSubmit
@@ -329,7 +228,7 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 				<Button type="submit" variant="contained" size="small">
 					Créer la recette
 				</Button>
-				<Button variant="outlined" color="error" size="small" onClick={handleClearDraft}>
+				<Button variant="outlined" color="error" size="small" onClick={clearDraft}>
 					Effacer le brouillon
 				</Button>
 			</Stack>

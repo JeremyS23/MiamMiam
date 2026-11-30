@@ -19,7 +19,7 @@ interface RecipeListProps {
 	onToggleFavorite: (id: number) => void;
 }
 
-const RecipeList = ({ recipes, onDelete, onResetFilters, favorites, onToggleFavorite }: RecipeListProps) => {
+const RecipeList = ({ recipes, onResetFilters, favorites, onToggleFavorite }: RecipeListProps) => {
 	if (recipes.length === 0) {
 		// return <Typography>Aucune recette pour le moment.</Typography>;
 
@@ -56,7 +56,6 @@ const RecipeList = ({ recipes, onDelete, onResetFilters, favorites, onToggleFavo
 					{/* Transmission de l'objet recette et des états de favoris au composant carte  */}
 					<RecipeCard 
 					recipe={recipe} 
-					onDelete={onDelete}
 					isFavorite={favorites.includes(recipe.id)}
 					onToggle={()=> onToggleFavorite(recipe.id)}
 					/>
