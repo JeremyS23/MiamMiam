@@ -40,17 +40,21 @@ const RecipeDetail = ({ recipe }: RecipeDetailProps) => {
 		};
 	}, [recipe.title]); // Dépendance : ne s'exécute que si le titre de la recette change
 
-	// S18 Exercice filé (Optionnel) : Gestion du décompte du minuteur avec nettoyage
 	useEffect(() => {
-		if(!isRunning || timeLeft === 0)
-			return;
-			 
-			const intervalId = setInterval(() => {
-				setTimeLeft((prev) => prev - 1);
-			}, 1000);
+		if (!isRunning) return;
 
-			return () => clearInterval(intervalId);
-	}, [isRunning, timeLeft]); // Dépendances pour réévaluer l'état du minuteur à chaque seconde
+		const intervalId = setInterval(() => {
+			setTimeLeft((prev => {
+				if (prev <= 1){
+					setIsRunning(false); // Arrête le minuteur à 0
+					return 0;
+				}
+				return prev - 1;
+			}))
+		}, 1000)
+
+		return () => clearInterval(intervalId);
+	}, [isRunning]); // Dépendance corrigée
 
 	// S18 Exercice filé (Optionnel) : Formatage du temps en MM:SS pour un affichage lisible
 	const formatTime = (seconds: number) => {
@@ -127,8 +131,8 @@ const RecipeDetail = ({ recipe }: RecipeDetailProps) => {
 			{/* Section des ingrédients sous forme de liste non ordonnée */}
 			<Typography variant="h6">Ingrédients</Typography>
 			<ul>
-				{recipe.ingredients.map((ing) => (
-					<li key={ing.name}>
+				{recipe.ingredients.map((ing, index) => (
+					<li key={index}> {/* Clé stable pour une liste statique en lecture */}
 						{/* Multiplie la quantité initiale par le ratio et arrondit 1 décimale max */}
 						{(ing.quantity * ratio).toFixed(1)} {ing.unit} {ing.name}
 					</li>

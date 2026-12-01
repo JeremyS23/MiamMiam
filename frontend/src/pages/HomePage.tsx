@@ -57,18 +57,6 @@ const HomePage = ({
 		return () => clearTimeout(timeoutId);
 	}, [query]);
 
-		// S18 Exercice 3 : Effet pour retarder la mise à jour de debouncedQuery de 300 ms et nettoyer le timer précédent
-	// useEffect(() => {
-	// 	const timeoutId = setTimeout(() => {
-	// 		console.log("Timer déclenché pour :", query); // S18 : Vérification du déclenchement après 300ms
-	// 		setDebouncedQuery(query);
-	// 	}, 300);
-		
-	// 	return () => {
-	// 		console.log("Timer annulé pour :", query); // S18 : Vérification du nettoyage avant le prochain effet
-	// 		clearTimeout(timeoutId);
-	// 	};
-	// }, [query]);
 
 	// S16 Consigne 6 : Filtrage des recettes basé sur les paramètres d'URL (source de vérité)
 	const filteredRecipes = recipes.filter((recipe) => {
@@ -83,14 +71,20 @@ const HomePage = ({
 		return matchesSearch && matchesCategory && matchesFavorites;
 	});
 
-	// S16 Consigne 6 : Mise à jour de la recherche en conservant la catégorie actuelle dans l'URL
+	// Met à jour la recherche en ajoutant ou supprimant proprement le paramètre de l'URL
 	const handleSearchChange = (value: string) => {
-		setSearchParams({ search: value, category: catParam || "" });
+		const params = new URLSearchParams(searchParams);
+		if (value) params.set("search", value);
+		else params.delete("search");
+		setSearchParams(params);
 	};
-
-	// S16 Consigne 6 : Mise à jour de la catégorie en conservant la recherche actuelle dans l'URL
+	
+	// Met à jour la catégorie en ajoutant ou supprimant proprement le paramètre de l'URL
 	const handleCategoryChange = (value: number | null) => {
-		setSearchParams({ search: query, category: value ? String(value) : "" });
+		const params = new URLSearchParams(searchParams);
+		if (value !== null) params.set("category", String(value));
+		else params.delete("category");
+		setSearchParams(params);
 	};
 
 	// S16 Consigne 6 : Réinitialisation de tous les filtres d'URL

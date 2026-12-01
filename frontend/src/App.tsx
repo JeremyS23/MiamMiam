@@ -57,7 +57,7 @@ const App = () => {
 							index
 							element={
 								<HomePage
-									recipes={recipes} // S16 Consigne 6 : On passe toutes les recettes, plus filteredRecipes
+									recipes={recipes} // Le tableau complet est passé, le filtrage est géré dans HomePage
 									onDelete={deleteRecipe}
 									showFavoritesOnly={showFavoritesOnly}
 									onToggleFavoritesOnly={setShowFavoritesOnly}
@@ -73,8 +73,7 @@ const App = () => {
 							element={<AddRecipePage onAdd={addRecipe} />} 
 						/>
 
-						{/* Page de détail d'une recette (provisoire: on affiche que la première recette) */}
-						{/* S16 Consigne 3 : Transmission de la fonction onDelete à la page de détail pour la suppression */}
+						{/* Page de détail d'une recette (gestion dynamique de l'ID via le hook useParams dans la page) */}
 						<Route 
 							path="recipes/:id" 
 							element={<RecipeDetailPage recipes={recipes} onDelete={deleteRecipe} />} 

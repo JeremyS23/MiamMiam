@@ -42,7 +42,10 @@ const RecipeDetailPage = ({ recipes, onDelete }: RecipeDetailPageProps) => {
 		<Box sx={{ p: 3 }}>
 			{/* S16 Consigne 2 : Bouton de retour utilisant l'historique du navigateur */}
 			<Button onClick={() => navigate(-1)} sx={{ mb: 2 }}>Retour</Button>
-			<RecipeDetail recipe={recipe} />
+
+			{/* La prop key force le remontage complet du composant quand l'ID change, réinitialisant ainsi le minuteur */}
+			<RecipeDetail key={recipe.id} recipe={recipe}/>
+
 			{/* S16 Consigne 3 : Bouton de suppression déplacé ici depuis RecipeCard */}
 			<Button color="error" onClick={handleDelete} sx={{ mt: 3 }}>Supprimer cette recette</Button>
 		</Box>
