@@ -215,6 +215,31 @@ useEffect(() => {
 
 
 
+Clé de liste non garantie unique (Séance 10)
+
+Problème : key={ing.name} est risqué. Si une recette contient deux fois le même ingrédient (ex: "sel"), 
+React lèvera un avertissement et pourrait mal gérer le rendu.
+
+Correction : Utiliser l'index (acceptable ici car la liste des ingrédients d'une recette est statique en mode lecture) ou ajouter un id au modèle Ingredient.
+
+
+
+AVANT :
+
+{/* Section des ingrédients sous forme de liste non ordonnée */}
+			<Typography variant="h6">Ingrédients</Typography>
+			<ul>
+				{recipe.ingredients.map((ing) => (
+					<li key={ing.name}>
+						{/* Multiplie la quantité initiale par le ratio et arrondit 1 décimale max */}
+						{(ing.quantity * ratio).toFixed(1)} {ing.unit} {ing.name}
+					</li>
+				))}
+			</ul>
+
+APRES :
+
+
 
 
 

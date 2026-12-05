@@ -20,7 +20,6 @@ import { useState } from "react";
 import { useRecipes } from "./hooks/useRecipes";
 import { useFavorites } from "./hooks/useFavorites";
 
-
 // Configuration du thème avec la couleur principale
 const theme = createTheme({
 	palette: {
@@ -30,14 +29,12 @@ const theme = createTheme({
 
 // Composant racine de l'application
 const App = () => {
-
 	// Appel unique des hooks globaux pour partager l'état dans toute l'application
-	const { recipes, addRecipe, deleteRecipe} = useRecipes();
-	const { favoriteIds, toggleFavorite} = useFavorites();
+	const { recipes, addRecipe, deleteRecipe } = useRecipes();
+	const { favoriteIds, toggleFavorite } = useFavorites();
 
 	// État local pour le filtre d'affichage des favoris (reste dans la vue car purement présentatif)
-	const [ showFavoritesOnly, setShowFavoritesOnly ] = useState(false);
-	
+	const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
 
 	// On passe le tableau complet 'recipes' à HomePage, qui se charge de le filtrer selon l'URL
 	return (
@@ -46,10 +43,9 @@ const App = () => {
 
 			{/* Activation du routage côté client englobant toute l'application */}
 			<BrowserRouter>
-				
 				{/* Affichage de l'image d'accueil importée depuis src/assets/ */}
 				<img src={logo} alt="MiamMiam Accueil" style={{ width: "100%", maxHeight: "300px", objectFit: "cover" }} />
-				
+
 				{/* Configuration des routes principales de l'application avec un PageLayout partagé */}
 				<Routes>
 					<Route path="/" element={<PageLayout favoriteCount={favoriteIds.length} />}>
@@ -68,22 +64,13 @@ const App = () => {
 						/>
 
 						{/* Page d'ajout de recette */}
-						<Route 
-							path="recipes/new" 
-							element={<AddRecipePage onAdd={addRecipe} />} 
-						/>
+						<Route path="recipes/new" element={<AddRecipePage onAdd={addRecipe} />} />
 
 						{/* Page de détail d'une recette (gestion dynamique de l'ID via le hook useParams dans la page) */}
-						<Route 
-							path="recipes/:id" 
-							element={<RecipeDetailPage recipes={recipes} onDelete={deleteRecipe} />} 
-						/>
+						<Route path="recipes/:id" element={<RecipeDetailPage onDelete={deleteRecipe} />} />
 
 						{/* Page 404 */}
-						<Route 
-							path="*" 
-							element={<NotFoundPage />} 
-						/>
+						<Route path="*" element={<NotFoundPage />} />
 					</Route>
 				</Routes>
 

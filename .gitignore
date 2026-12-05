@@ -1,0 +1,38 @@
+# === macOS ===
+__MACOSX/
+.DS_Store
+
+# === Node modules (tous les sous-dossiers) ===
+node_modules/
+
+# === JSON Server ===
+miammiam-api/db-*.json
+miammiam-api/db.json
+
+# === Build / dist ===
+frontend/dist/
+MiamMiam-backend/dist/
+
+# === TypeScript build cache ===
+*.tsbuildinfo
+frontend/node_modules/.tmp/
+MiamMiam-backend/node_modules/.tmp/
+
+# === Vite ===
+frontend/.vite/
+
+# === Oxlint cache ===
+frontend/.oxlintcache
+
+# === Logs ===
+*.log
+logs/
+
+# === Env ===
+.env
+.env.local
+MiamMiam-backend/env/dev.env
+
+# === IDE ===
+.vscode/
+.idea/

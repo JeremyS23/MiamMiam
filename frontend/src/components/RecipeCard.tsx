@@ -8,6 +8,8 @@ import {
 	Chip,
 	Box,
 	Rating,
+	CircularProgress,
+	Alert,
 	// IconButton,
 } from "@mui/material";
 
@@ -18,11 +20,10 @@ import {
 // Importation du type Recipe pour le typage des props
 import type { Recipe } from "../models/recipe";
 
-// Importation du tableau des catégories pour récupérer le nom de la catégorie via son ID
-import { categories } from "../data/categories";
 // import { useState } from "react";
 import FavoriteButton from "./FavoriteButton";
 import { Link } from "react-router";
+import { useCategories } from "../hooks/useCategories";
 
 // Interface décrivant la structure des props reçues par le composant
 interface RecipeCardProps {
@@ -33,12 +34,19 @@ interface RecipeCardProps {
 }
 
 const RecipeCard = ({ recipe, isFavorite, onToggle }: RecipeCardProps) => {
-	// Déclaration de l'état local pour gérer le statut favori de la carte
-	//const [isFavorite, setIsFavorite] = useState(false);
+	// Destructuration des catégories, de l'état de chargement et des erreurs retournés par le hook
+	const { categories, loading, error } = useCategories();
+
+	// Pendant le chargement : afficher un CircularProgress
+	if (loading) return <CircularProgress />;
+
+	// En cas d'erreur : afficher une Alert
+	if (error) return <Alert severity="error">Impossible de charger les catégories : {error}</Alert>;
 
 	// Recherche de la catégorie correspondante à l'aide de l'identifiant de la recette
 	const category = categories.find((cat) => cat.id === recipe.categoryId);
 
+	// Sinon : afficher une carte de recette
 	return (
 		// Conteneur principal de la carte avec une largeur maximale fixe
 		// Force la carte à occuper toute la hauteur disponible avec une disposition flexible en colonne
@@ -79,13 +87,8 @@ const RecipeCard = ({ recipe, isFavorite, onToggle }: RecipeCardProps) => {
 			{/* Zone de bas de carte réservée aux actions */}
 			<CardActions>
 				{/* Bouton d'action pour consulter le détail de la recette */}
-				<Button 
-					component={Link}
-					to={`/recipes/${recipe.id}`}
-					size="small"
-					variant="outlined"
-				>	
-						Voir la recette
+				<Button component={Link} to={`/recipes/${recipe.id}`} size="small" variant="outlined">
+					Voir la recette
 				</Button>
 
 				{/* S16 Consigne 3 : Suppression du bouton Supprimer (déplacé dans RecipeDetailPage) */}

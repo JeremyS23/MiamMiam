@@ -8,15 +8,17 @@ import RecipeForm from "../components/RecipeForm";
 
 interface AddRecipePageProps {
 	// S16 Consigne 4 : Le type de onAdd change pour retourner le number (ID créé)
-	onAdd: (recipe: NewRecipe) => number;
+	// onAdd: (recipe: NewRecipe) => number;
+
+	onAdd: (recipe: NewRecipe) => Promise<number>;
 }
 
 const AddRecipePage = ({ onAdd }: AddRecipePageProps) => {
 	const navigate = useNavigate();
 
 	// S16 Consigne 4 : Récupération de l'ID créé et navigation vers la page de détail de la nouvelle recette
-	const handleAdd = (newRecipe: NewRecipe) => {
-		const newId = onAdd(newRecipe);
+	const handleAdd = async (newRecipe: NewRecipe) => {
+		const newId = await onAdd(newRecipe);
 		navigate(`/recipes/${newId}`);
 	};
 

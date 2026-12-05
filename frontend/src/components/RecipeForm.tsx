@@ -1,12 +1,21 @@
-import { Button, IconButton, MenuItem, Rating, Stack, TextField, Typography } from "@mui/material";
+import {
+	Alert,
+	Button,
+	CircularProgress,
+	IconButton,
+	MenuItem,
+	Rating,
+	Stack,
+	TextField,
+	Typography,
+} from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 // S17 : Ajout de useEffect et useRef pour les effets de bord
 import { useState, type ChangeEvent, type SyntheticEvent, type FormEvent } from "react";
-import { categories } from "../data/categories";
 import type { NewRecipe } from "../models/recipe";
 
-import { useRecipeDraft} from "../hooks/useRecipeDraft";
-
+import { useRecipeDraft } from "../hooks/useRecipeDraft";
+import { useCategories } from "../hooks/useCategories";
 
 // Interface pour les propriétés du composant
 interface RecipeFormProps {
@@ -15,24 +24,26 @@ interface RecipeFormProps {
 
 // Composant de création de recette
 const RecipeForm = ({ onAdd }: RecipeFormProps) => {
+	// Destructuration des catégories, de l'état de chargement et des erreurs retournés par le hook
+	const { categories, loading, error } = useCategories();
 	
 	// Consommer le hook personnalisé pour obtenir l'état et les actions du brouillon
 	const {
 		form,
 		setForm,
 		ingredients,
-        steps,
-        addStep,
-        removeStep,
-        updateStep,
-        moveStepUp,
-        moveStepDown,
-        addIngredient,
-        removeIngredient,
-        updateIngredient,
-        clearDraft
+		steps,
+		addStep,
+		removeStep,
+		updateStep,
+		moveStepUp,
+		moveStepDown,
+		addIngredient,
+		removeIngredient,
+		updateIngredient,
+		clearDraft,
 	} = useRecipeDraft();
-
+	
 	// État pour suivre si le formulaire a déjà été soumis au moins une fois
 	const [submitted, setSubmitted] = useState(false);
 
@@ -98,8 +109,14 @@ const RecipeForm = ({ onAdd }: RecipeFormProps) => {
 		setSubmitted(false);
 	};
 
-	
 
+	// Pendant le chargement : afficher un CircularProgress
+	if (loading) return <CircularProgress />;
+
+	// En cas d'erreur : afficher une Alert
+	if (error) return <Alert severity="error">Impossible de charger les catégories : {error}</Alert>;
+
+	// Sinon : afficher un formulaire
 	return (
 		// Transforme le Stack en balise <form> HTML et intercepte sa soumission via handleSubmit
 		<Stack component="form" spacing={2} sx={{ mb: 4 }} onSubmit={handleSubmit}>
